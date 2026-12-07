@@ -1,0 +1,74 @@
+from pathlib import Path
+import zipfile, textwrap, os
+
+base = Path("/mnt/data/Zakkerni")
+base.mkdir(exist_ok=True)
+
+files = {
+"index.html": r'''<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010"><meta name="description" content="ذَكِّرني - مواقيت الصلاة والأذكار والأدعية والمسبحة">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<title>ذَكِّرني</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="brand"><span class="crescent">☾</span><div><h1>ذَكِّرني</h1><small>رفيقك اليومي للذكر والعبادة</small></div></div><button id="notifyBtn" class="outline">تفعيل التنبيهات</button></header>
+<main>
+<section class="hero card"><p id="today">اليوم</p><h2>﴿ وَاذْكُرْ رَبَّكَ كَثِيرًا ﴾</h2><p id="place">اضبط موقعك لحساب مواقيت الصلاة</p><button id="locBtn">تحديد موقعي</button></section>
+<section class="card">
+<div class="section-title"><h2>مواقيت الصلاة</h2><span id="hijri">—</span></div>
+<div id="prayers" class="prayers"><div class="muted">اضغط «تحديد موقعي» لحساب المواقيت</div></div>
+<p class="hint">المواقيت تقديرية وقد تختلف حسب طريقة الحساب والجهة المحلية.</p>
+</section>
+<nav class="tabs">
+<button class="tab active" data-tab="azkar">الأذكار</button><button class="tab" data-tab="duas">الأدعية</button><button class="tab" data-tab="tasbeeh">المسبحة</button><button class="tab" data-tab="settings">الإعدادات</button>
+</nav>
+<section id="azkar" class="panel card">
+<div class="section-title"><h2>الأذكار</h2><select id="azkarType"><option value="morning">أذكار الصباح</option><option value="evening">أذكار المساء</option><option value="after">بعد الصلاة</option><option value="sleep">قبل النوم</option></select></div>
+<div id="azkarList"></div>
+</section>
+<section id="duas" class="panel card hidden"><h2>الأدعية</h2><div class="chips"><button class="chip selected" data-dua="all">الكل</button><button class="chip" data-dua="رزق">الرزق</button><button class="chip" data-dua="شفاء">الشفاء</button><button class="chip" data-dua="توفيق">التوفيق</button><button class="chip" data-dua="كرب">تفريج الكرب</button></div><div id="duasList"></div></section>
+<section id="tasbeeh" class="panel card hidden"><h2>المسبحة الإلكترونية</h2><p class="muted">اختر الذكر ثم اضغط للعد</p><select id="tasbeehType"><option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الله</option><option>أستغفر الله</option><option>اللهم صل وسلم على نبينا محمد</option></select><button id="counter" class="counter">0</button><p id="countLabel" class="muted">اضغط للتسبيح</p><button id="resetCount" class="outline">تصفير العداد</button></section>
+<section id="settings" class="panel card hidden"><h2>الإعدادات</h2><label>طريقة حساب مواقيت الصلاة<select id="method"><option value="5">الهيئة المصرية العامة للمساحة</option><option value="3">رابطة العالم الإسلامي</option><option value="4">أم القرى</option><option value="2">الجمعية الإسلامية لأمريكا الشمالية</option></select></label><label class="check"><input type="checkbox" id="reminders"> تذكير داخل التطبيق عند دخول وقت الصلاة (أثناء فتحه)</label><p class="hint">الموقع يُستخدم على جهازك لحساب المواقيت ولا يتم إرساله إلى خادم.</p></section>
+</main>
+<footer>ذَكِّرني • اللهم أعنّا على ذكرك وشكرك وحسن عبادتك</footer>
+<script src="app.js"></script>
+</body></html>''',
+"style.css": r'''*{box-sizing:border-box}body{margin:0;background:#0b0b0b;color:#f4f0e7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7}header{display:flex;justify-content:space-between;align-items:center;padding:18px max(16px,calc((100% - 760px)/2));border-bottom:1px solid #302817;gap:12px}.brand{display:flex;align-items:center;gap:12px}.brand h1{margin:0;color:#e7c77d;font-size:25px}.brand small,.muted,.hint{color:#aaa18f}.crescent{font-size:36px;color:#e7c77d}main{max-width:760px;margin:auto;padding:18px 14px}.card{background:#171717;border:1px solid #332b1d;border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 8px 28px #0005}.hero{text-align:center;background:linear-gradient(145deg,#211b10,#151515)}.hero h2{color:#e7c77d;font-size:23px}.hero p{margin:5px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.section-title h2,h2{margin:0 0 10px;color:#e7c77d}button,select{font:inherit}button{border:0;border-radius:12px;background:#d8b66c;color:#17130b;padding:10px 16px;font-weight:700;cursor:pointer}.outline,.chip{background:transparent;color:#e7c77d;border:1px solid #80683b}.prayers{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.prayer{background:#24211b;padding:12px;border-radius:12px;text-align:center}.prayer strong{display:block;color:#e7c77d}.prayer span{font-size:18px}.hint{font-size:12px}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:18px 0}.tab{background:#1b1b1b;color:#c7b994;border:1px solid #3b3222;padding:9px 4px}.tab.active,.chip.selected{background:#d8b66c;color:#17130b}.panel{min-height:180px}.hidden{display:none}.entry{padding:14px 0;border-bottom:1px solid #34302a}.entry:last-child{border:0}.entry p{font-size:18px;margin:0 0 10px}.entry button{padding:6px 12px}.entry small{color:#b8aa8b;margin-right:8px}.chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}.chip{padding:6px 12px}.counter{display:block;width:190px;height:190px;border-radius:50%;font-size:45px;margin:22px auto;background:radial-gradient(circle at 35% 30%,#f4dfa8,#b18b42);box-shadow:0 0 0 9px #322817,0 0 0 11px #80683b}.panel select,select{background:#242424;color:#eee;border:1px solid #51452e;border-radius:9px;padding:8px;max-width:100%}label{display:block;margin:14px 0}.check{display:flex;gap:9px;align-items:center}footer{text-align:center;color:#92866e;padding:25px 12px;font-size:13px}@media(max-width:420px){header{padding:12px}.brand h1{font-size:21px}.outline{padding:8px;font-size:12px}.prayers{grid-template-columns:repeat(2,1fr)}.tabs{font-size:13px}}''',
+"app.js": r'''const $=s=>document.querySelector(s);
+const morning=[["أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.","1"],["اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.","1"],["رضيت بالله رباً، وبالإسلام ديناً، وبمحمد ﷺ نبياً.","3"],["سبحان الله وبحمده.","100"],["أستغفر الله وأتوب إليه.","100"],["اللهم إني أسألك العفو والعافية في الدنيا والآخرة.","1"]];
+const evening=[["أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.","1"],["اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير.","1"],["رضيت بالله رباً، وبالإسلام ديناً، وبمحمد ﷺ نبياً.","3"],["سبحان الله وبحمده.","100"],["أستغفر الله وأتوب إليه.","100"]];
+const after=[["أستغفر الله.","3"],["اللهم أنت السلام ومنك السلام تباركت يا ذا الجلال والإكرام.","1"],["سبحان الله.","33"],["الحمد لله.","33"],["الله أكبر.","33"]];
+const sleep=[["باسمك اللهم أموت وأحيا.","1"],["اللهم قني عذابك يوم تبعث عبادك.","3"],["سبحان الله.","33"],["الحمد لله.","33"],["الله أكبر.","34"]];
+const duas=[["اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً.","رزق"],["رب إني لما أنزلت إلي من خير فقير.","رزق"],["اللهم رب الناس أذهب البأس، اشفِ أنت الشافي، لا شفاء إلا شفاؤك، شفاءً لا يغادر سقماً.","شفاء"],["رب اشرح لي صدري ويسر لي أمري.","توفيق"],["اللهم لا سهل إلا ما جعلته سهلاً، وأنت تجعل الحزن إذا شئت سهلاً.","توفيق"],["لا إله إلا أنت سبحانك إني كنت من الظالمين.","كرب"],["حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.","كرب"]];
+function renderAzkar(){let arr={morning,evening,after,sleep}[$('#azkarType').value];$('#azkarList').innerHTML=arr.map((x,i)=>`<div class="entry"><p>${x[0]}</p><button onclick="this.textContent='تم ✓';this.disabled=true">تم الذكر</button><small>التكرار: ${x[1]}</small></div>`).join('')}
+function renderDuas(cat='all'){$('#duasList').innerHTML=duas.filter(x=>cat==='all'||x[1]===cat).map(x=>`<div class="entry"><p>${x[0]}</p><small>${x[1]}</small></div>`).join('')}
+$('#azkarType').onchange=renderAzkar;renderAzkar();renderDuas();
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))});
+document.querySelectorAll('[data-dua]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-dua]').forEach(x=>x.classList.toggle('selected',x===b));renderDuas(b.dataset.dua)});
+let count=Number(localStorage.zCount||0);function showCount(){$('#counter').textContent=count;localStorage.zCount=count}showCount();$('#counter').onclick=()=>{count++;showCount()};$('#resetCount').onclick=()=>{count=0;showCount()};
+$('#today').textContent=new Intl.DateTimeFormat('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+let lastNotice='';
+function prayerTimes(lat,lon,method=5){const date=new Date(),rad=Math.PI/180,day=Math.floor((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-Date.UTC(date.getFullYear(),0,0))/86400000),D=day-1+ (date.getFullYear()%4===0?1:0);const g=(357.529+0.98560028*D)*rad,q=(280.459+0.98564736*D)*rad,L=(q+(1.915*Math.sin(g)+.020*Math.sin(2*g)))*rad,e=23.439*rad,decl=Math.asin(Math.sin(e)*Math.sin(L)),eq=(q/rad+ (1.915*Math.sin(g)+.020*Math.sin(2*g))/1 - (Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/rad))*4;const noon=12+date.getTimezoneOffset()/60-lon/15-eq/60;function hour(angle){let c=(Math.sin(angle*rad)-Math.sin(lat*rad)*Math.sin(decl))/(Math.cos(lat*rad)*Math.cos(decl));return Math.acos(Math.max(-1,Math.min(1,c)))*12/Math.PI}function fmt(v){v=(v+1440)%1440;let h=Math.floor(v/60),m=Math.floor(v%60);return new Intl.DateTimeFormat('ar-EG',{hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(2000,0,1,h,m))}let fajrAngle=method==4?18.5:method==3?18:19.5;let ishaAngle=method==4?90:method==3?17:17.5;let sunrise=noon-hour(.833),sunset=noon+hour(.833);let times=[['الفجر',noon-hour(fajrAngle)],['الشروق',sunrise],['الظهر',noon],['العصر',noon+hour(Math.atan(1/(1+Math.tan(Math.abs(lat-decl)*rad))))],['المغرب',sunset],['العشاء',method==4?sunset+90/60*60:sunset+hour(ishaAngle)]];return times.map(x=>[x[0],fmt(x[1])])}
+function setPrayers(lat,lon){let arr=prayerTimes(lat,lon,Number($('#method').value));$('#prayers').innerHTML=arr.map(x=>`<div class="prayer"><strong>${x[0]}</strong><span>${x[1]}</span></div>`).join('');$('#place').textContent=`تم تحديد موقعك • ${lat.toFixed(2)}, ${lon.toFixed(2)}`;localStorage.coords=JSON.stringify([lat,lon]);}
+$('#locBtn').onclick=()=>{if(!navigator.geolocation){alert('المتصفح لا يدعم تحديد الموقع');return}navigator.geolocation.getCurrentPosition(p=>setPrayers(p.coords.latitude,p.coords.longitude),()=>alert('تعذر تحديد الموقع. اسمح للموقع باستخدام موقعك ثم حاول مجدداً.'),{enableHighAccuracy:true,timeout:15000})};
+try{let c=JSON.parse(localStorage.coords||'null');if(c)setPrayers(...c)}catch{}
+$('#method').onchange=()=>{let c=JSON.parse(localStorage.coords||'null');if(c)setPrayers(...c)};
+$('#notifyBtn').onclick=async()=>{if(!('Notification'in window)){alert('الإشعارات غير مدعومة في هذا المتصفح');return}let p=await Notification.requestPermission();alert(p==='granted'?'تم السماح بالإشعارات. افتح التطبيق لتفعيل التذكير أثناء الاستخدام.':'لم يتم السماح بالإشعارات')};
+let checkTimer=null;function reminderCheck(){if(!$('#reminders')?.checked||Notification.permission!=='granted')return;let c=JSON.parse(localStorage.coords||'null');if(!c)return;let now=new Date(),today=now.toDateString();for(let [name,t] of prayerTimes(...c,Number($('#method').value))){let m=t.match(/(\d{1,2}):(\d{2})/);if(!m)continue;let target=new Date();target.setHours(Number(m[1]),Number(m[2]),0,0);if(Math.abs(now-target)<30000&&lastNotice!==today+name){new Notification('حان وقت الصلاة',{body:`حان الآن وقت صلاة ${name} • ذكرني`});lastNotice=today+name}}}setInterval(reminderCheck,30000);
+''',
+"manifest.json": r'''{"name":"ذَكِّرني","short_name":"ذكرني","start_url":"./index.html","display":"standalone","background_color":"#0b0b0b","theme_color":"#101010","lang":"ar","dir":"rtl","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}''',
+"sw.js": r'''const CACHE='zakkerni-v1';const ASSETS=['./','./index.html','./style.css','./app.js','./manifest.json','./icon.svg'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method==='GET')e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('./index.html'))))});''',
+"icon.svg": r'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#101010"/><path d="M320 80a180 180 0 1 0 112 320A198 198 0 1 1 320 80" fill="#e7c77d"/><path d="m360 120 15 38 40 2-31 25 10 39-34-22-34 22 10-39-31-25 40-2z" fill="#e7c77d"/></svg>''',
+"README.txt": """ذَكِّرني - نسخة ويب قابلة للتثبيت على Android\n\nالتشغيل السريع:\n1) فك ضغط الملف.\n2) ارفع محتويات المجلد على استضافة HTTPS (مثل GitHub Pages أو Netlify).\n3) افتح رابط الموقع من Chrome على هاتف Android.\n4) من قائمة Chrome اختر: تثبيت التطبيق / إضافة إلى الشاشة الرئيسية.\n5) اسمح بإذن الموقع لحساب مواقيت الصلاة، واسمح بالإشعارات.\n\nملاحظات مهمة:\n- هذه نسخة PWA أولية وليست APK أصلياً.\n- لا يمكن ضمان تنبيهات الصلاة في الخلفية بعد إغلاق المتصفح؛ نظام Android قد يوقف المتصفح. التنبيه الموثوق حتى بعد إغلاق التطبيق يحتاج بناء APK أصلي واستخدام جدولة Android مثل AlarmManager/WorkManager.\n- مواقيت الصلاة تقريبية في هذه النسخة، وقد تختلف عن تقويم وزارة الأوقاف/الهيئة المحلية. راجع طريقة الحساب والتوقيت المحلي قبل الاعتماد عليها.\n- مكتبة الأذكار والأدعية هنا بداية مختصرة، وليست جميع الأذكار والأدعية. ينبغي مراجعة النصوص والتخريج قبل نشر نسخة عامة.\n"""
+}
+for name, content in files.items():
+    (base/name).write_text(content, encoding="utf-8")
+zip_path = Path("/mnt/data/Zakkerni-Android-starter.zip")
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+    for p in base.iterdir():
+        z.write(p, arcname=f"Zakkerni/{p.name}")
+print(f"Created {zip_path} ({zip_path.stat().st_size} bytes)")
