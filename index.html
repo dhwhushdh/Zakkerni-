@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010"><meta name="description" content="ذَكِّرني - مواقيت الصلاة والأذكار والأدعية والمسبحة">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<title>ذَكِّرني</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="brand"><span class="crescent">☾</span><div><h1>ذَكِّرني</h1><small>رفيقك اليومي للذكر والعبادة</small></div></div><button id="notifyBtn" class="outline">تفعيل التنبيهات</button></header>
+<main>
+<section class="hero card"><p id="today">اليوم</p><h2>﴿ وَاذْكُرْ رَبَّكَ كَثِيرًا ﴾</h2><p id="place">اضبط موقعك لحساب مواقيت الصلاة</p><button id="locBtn">تحديد موقعي</button></section>
+<section class="card">
+<div class="section-title"><h2>مواقيت الصلاة</h2><span id="hijri">—</span></div>
+<div id="prayers" class="prayers"><div class="muted">اضغط «تحديد موقعي» لحساب المواقيت</div></div>
+<p class="hint">المواقيت تقديرية وقد تختلف حسب طريقة الحساب والجهة المحلية.</p>
+</section>
+<nav class="tabs">
+<button class="tab active" data-tab="azkar">الأذكار</button><button class="tab" data-tab="duas">الأدعية</button><button class="tab" data-tab="tasbeeh">المسبحة</button><button class="tab" data-tab="settings">الإعدادات</button>
+</nav>
+<section id="azkar" class="panel card">
+<div class="section-title"><h2>الأذكار</h2><select id="azkarType"><option value="morning">أذكار الصباح</option><option value="evening">أذكار المساء</option><option value="after">بعد الصلاة</option><option value="sleep">قبل النوم</option></select></div>
+<div id="azkarList"></div>
+</section>
+<section id="duas" class="panel card hidden"><h2>الأدعية</h2><div class="chips"><button class="chip selected" data-dua="all">الكل</button><button class="chip" data-dua="رزق">الرزق</button><button class="chip" data-dua="شفاء">الشفاء</button><button class="chip" data-dua="توفيق">التوفيق</button><button class="chip" data-dua="كرب">تفريج الكرب</button></div><div id="duasList"></div></section>
+<section id="tasbeeh" class="panel card hidden"><h2>المسبحة الإلكترونية</h2><p class="muted">اختر الذكر ثم اضغط للعد</p><select id="tasbeehType"><option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الله</option><option>أستغفر الله</option><option>اللهم صل وسلم على نبينا محمد</option></select><button id="counter" class="counter">0</button><p id="countLabel" class="muted">اضغط للتسبيح</p><button id="resetCount" class="outline">تصفير العداد</button></section>
+<section id="settings" class="panel card hidden"><h2>الإعدادات</h2><label>طريقة حساب مواقيت الصلاة<select id="method"><option value="5">الهيئة المصرية العامة للمساحة</option><option value="3">رابطة العالم الإسلامي</option><option value="4">أم القرى</option><option value="2">الجمعية الإسلامية لأمريكا الشمالية</option></select></label><label class="check"><input type="checkbox" id="reminders"> تذكير داخل التطبيق عند دخول وقت الصلاة (أثناء فتحه)</label><p class="hint">الموقع يُستخدم على جهازك لحساب المواقيت ولا يتم إرساله إلى خادم.</p></section>
+</main>
+<footer>ذَكِّرني • اللهم أعنّا على ذكرك وشكرك وحسن عبادتك</footer>
+<script src="app.js"></script>
+</body></html>
